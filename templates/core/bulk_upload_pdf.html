@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white">
+                    <h2 class="mb-0">
+                        <i class="fas fa-file-upload me-2"></i>
+                        {{ title }}
+                    </h2>
+                </div>
+                <div class="card-body">
+                    
+                    {% if messages %}
+                        {% for message in messages %}
+                            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+
+                    <div class="alert alert-info">
+                        **Note:** This feature uses AI to read and process the invoice data from your PDF files. Please ensure you are uploading standard invoice documents.
+                    </div>
+
+                    <form method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        
+                        <div class="mb-4">
+                            <label for="{{ form.pdf_files.id_for_label }}" class="form-label fs-5">
+                                Select PDF Files:
+                            </label>
+                            {{ form.pdf_files }}
+                            {% if form.pdf_files.errors %}
+                                <div class="text-danger small mt-1">{{ form.pdf_files.errors }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <a href="{% url 'invoice_list' %}" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left me-2"></i>Cancel
+                            </a>
+                            <button type="submit" class="btn btn-success" id="upload-btn">
+                                <i class="fas fa-upload me-2"></i>Bulk Upload & Process
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Simple JavaScript to show a loading state on the button
+    document.getElementById('upload-btn').addEventListener('click', function(event) {
+        const fileInput = document.getElementById('id_pdf_files');
+        if (fileInput && fileInput.files.length > 0) {
+            this.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Processing...';
+            this.classList.add('disabled');
+        }
+    });
+</script>
+{% endblock %}

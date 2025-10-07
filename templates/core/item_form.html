@@ -1,0 +1,404 @@
+<!-- templates/core/item_form.html -->
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{% if is_update %}Edit Item - {% else %}Add Item - {% endif %}Billing App{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-0">
+                {% if is_update %}
+                    <i class="fas fa-edit me-2"></i>Edit Item
+                {% else %}
+                    <i class="fas fa-plus me-2"></i>Add Item
+                {% endif %}
+            </h1>
+            <p class="text-muted mb-0">
+                {% if is_update %}
+                    Update item details
+                {% else %}
+                    Add single item or bulk upload multiple items
+                {% endif %}
+            </p>
+        </div>
+        <div>
+            <a href="{% url 'item_list' %}" class="btn btn-outline-primary">
+                <i class="fas fa-arrow-left me-2"></i>Back to Items
+            </a>
+        </div>
+    </div>
+
+    {% if not is_update %}
+    <!-- Tabs for Single vs Bulk Upload -->
+    <div class="row">
+        <div class="col-12">
+            <ul class="nav nav-tabs mb-4" id="itemTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link {% if active_tab == 'single' %}active{% endif %}" id="single-tab" data-bs-toggle="tab" data-bs-target="#single" type="button" role="tab">
+                        <i class="fas fa-plus me-2"></i>Single Item
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link {% if active_tab == 'bulk' %}active{% endif %}" id="bulk-tab" data-bs-toggle="tab" data-bs-target="#bulk" type="button" role="tab">
+                        <i class="fas fa-upload me-2"></i>Bulk Upload
+                    </button>
+                </li>
+            </ul>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="row">
+        <div class="col-lg-8">
+            <!-- Single Item Form -->
+            <div class="tab-content" id="itemTabsContent">
+                <div class="tab-pane fade {% if active_tab == 'single' or is_update %}show active{% endif %}" id="single" role="tabpanel">
+                    <div class="card shadow">
+                        <div class="card-header">
+                            <h5 class="mb-0">
+                                <i class="fas fa-cube me-2"></i>
+                                {% if is_update %}Edit Item Details{% else %}Add Single Item{% endif %}
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <form method="post" id="singleItemForm">
+                                {% csrf_token %}
+                                
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label for="{{ form.name.id_for_label }}" class="form-label">Item Name *</label>
+                                        {{ form.name }}
+                                        {% if form.name.errors %}
+                                        <div class="text-danger small mt-1">{{ form.name.errors }}</div>
+                                        {% endif %}
+                                    </div>
+                                    
+                                    <div class="col-md-6 mb-3">
+                                        <label for="{{ form.rate.id_for_label }}" class="form-label">Rate (₹) *</label>
+                                        {{ form.rate }}
+                                        {% if form.rate.errors %}
+                                        <div class="text-danger small mt-1">{{ form.rate.errors }}</div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label for="{{ form.description.id_for_label }}" class="form-label">Description</label>
+                                    {{ form.description }}
+                                    {% if form.description.errors %}
+                                    <div class="text-danger small mt-1">{{ form.description.errors }}</div>
+                                    {% endif %}
+                                    <div class="form-text">Optional item description</div>
+                                </div>
+                                
+                                <div class="d-flex justify-content-between">
+                                    <a href="{% url 'item_list' %}" class="btn btn-secondary">
+                                        <i class="fas fa-times me-2"></i>Cancel
+                                    </a>
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fas fa-save me-2"></i>
+                                        {% if is_update %}Update Item{% else %}Add Item{% endif %}
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                {% if not is_update %}
+                <!-- Bulk Upload Form -->
+                <div class="tab-pane fade {% if active_tab == 'bulk' %}show active{% endif %}" id="bulk" role="tabpanel">
+                    <div class="card shadow">
+                        <div class="card-header">
+                            <h5 class="mb-0">
+                                <i class="fas fa-upload me-2"></i>
+                                Bulk Upload Items
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <form method="post" id="bulkItemForm">
+                                {% csrf_token %}
+                                <input type="hidden" name="bulk_upload" value="true">
+                                
+                                <div class="mb-4">
+                                    <label for="{{ bulk_form.items_text.id_for_label }}" class="form-label">Items List</label>
+                                    {{ bulk_form.items_text }}
+                                    {% if bulk_form.items_text.errors %}
+                                    <div class="text-danger small mt-1">{{ bulk_form.items_text.errors }}</div>
+                                    {% endif %}
+                                    
+                                    <div class="form-text">
+                                        Enter one item per line. Supported formats:
+                                        <ul class="mb-0">
+                                            <li><code>Item Name, Price</code> (e.g., "Laptop, 50000")</li>
+                                            <li><code>Item Name - Price</code> (e.g., "Mouse - 1500")</li>
+                                            <li><code>Item Name</code> (price will be set to 0)</li>
+                                        </ul>
+                                    </div>
+                                </div>
+
+                                <!-- Preview Area -->
+                                <div class="mb-4">
+                                    <h6 class="mb-3">Preview (First 5 items):</h6>
+                                    <div id="previewArea" class="border rounded p-3 bg-light" style="max-height: 200px; overflow-y: auto;">
+                                        <div class="text-muted text-center">Enter items above to see preview</div>
+                                    </div>
+                                </div>
+
+                                <div class="d-flex justify-content-between">
+                                    <a href="{% url 'item_list' %}" class="btn btn-secondary">
+                                        <i class="fas fa-times me-2"></i>Cancel
+                                    </a>
+                                    <button type="submit" class="btn btn-success" id="bulkUploadBtn">
+                                        <i class="fas fa-upload me-2"></i>Upload Items
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <!-- Help Card -->
+            <div class="card shadow">
+                <div class="card-header">
+                    <h6 class="mb-0">
+                        <i class="fas fa-info-circle me-2"></i>
+                        Quick Help
+                    </h6>
+                </div>
+                <div class="card-body">
+                    {% if not is_update %}
+                    <div class="mb-3">
+                        <h6>Single Item</h6>
+                        <p class="small text-muted mb-2">Add one item at a time with full details and pricing.</p>
+                        
+                        <h6>Bulk Upload</h6>
+                        <p class="small text-muted mb-2">Upload multiple items quickly using text format.</p>
+                    </div>
+                    {% endif %}
+
+                    <div class="alert alert-info">
+                        <h6><i class="fas fa-lightbulb me-2"></i>Tips:</h6>
+                        <ul class="small mb-0">
+                            <li>Use descriptive item names</li>
+                            <li>Set appropriate rates for accurate invoicing</li>
+                            <li>Add descriptions for better item management</li>
+                            {% if not is_update %}
+                            <li>Use bulk upload for inventory setup</li>
+                            {% endif %}
+                        </ul>
+                    </div>
+
+                    {% if not is_update %}
+                    <div class="alert alert-warning">
+                        <h6><i class="fas fa-exclamation-triangle me-2"></i>Note:</h6>
+                        <p class="small mb-0">Duplicate item names will be automatically skipped during bulk upload.</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Bulk Upload Examples -->
+            {% if not is_update %}
+            <div class="card shadow mt-4">
+                <div class="card-header">
+                    <h6 class="mb-0">
+                        <i class="fas fa-code me-2"></i>
+                        Bulk Upload Examples
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <pre class="small bg-light p-3 rounded" style="font-size: 0.8rem;">
+Laptop, 50000
+Mouse - 1500
+Keyboard, 2000
+Monitor - 12000
+Webcam, 3500
+Printer - 8000
+Headphones, 2500
+Tablet, 30000</pre>
+                    <button type="button" class="btn btn-sm btn-outline-primary w-100" onclick="loadExample()">
+                        <i class="fas fa-code me-2"></i>Load Example
+                    </button>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Tab functionality
+    const itemTabs = document.getElementById('itemTabs');
+    if (itemTabs) {
+        itemTabs.addEventListener('shown.bs.tab', function (event) {
+            // Clear preview when switching tabs
+            document.getElementById('previewArea').innerHTML = '<div class="text-muted text-center">Enter items above to see preview</div>';
+        });
+    }
+
+    // Bulk upload preview functionality
+    const itemsTextarea = document.getElementById('id_items_text');
+    const previewArea = document.getElementById('previewArea');
+    
+    if (itemsTextarea && previewArea) {
+        itemsTextarea.addEventListener('input', function() {
+            updatePreview(this.value);
+        });
+        
+        // Initial preview update
+        updatePreview(itemsTextarea.value);
+    }
+
+    // Bulk upload button loading state
+    const bulkUploadBtn = document.getElementById('bulkUploadBtn');
+    if (bulkUploadBtn) {
+        bulkUploadBtn.addEventListener('click', function() {
+            const itemsText = document.getElementById('id_items_text').value.trim();
+            if (itemsText) {
+                this.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Processing...';
+                this.disabled = true;
+            }
+        });
+    }
+});
+
+function updatePreview(text) {
+    const previewArea = document.getElementById('previewArea');
+    const lines = text.split('\n').filter(line => line.trim());
+    
+    if (lines.length === 0) {
+        previewArea.innerHTML = '<div class="text-muted text-center">Enter items above to see preview</div>';
+        return;
+    }
+    
+    let previewHtml = '<div class="small">';
+    let validCount = 0;
+    
+    lines.slice(0, 5).forEach((line, index) => {
+        if (line.trim()) {
+            const itemData = parseItemLine(line.trim());
+            if (itemData) {
+                previewHtml += `
+                    <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom">
+                        <div>
+                            <strong>${itemData.name}</strong>
+                            <br>
+                            <small class="text-muted">₹${itemData.rate.toFixed(2)}</small>
+                        </div>
+                        <span class="badge bg-success">Valid</span>
+                    </div>
+                `;
+                validCount++;
+            } else {
+                previewHtml += `
+                    <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom">
+                        <div class="text-danger">
+                            <strong>${line}</strong>
+                            <br>
+                            <small>Invalid format</small>
+                        </div>
+                        <span class="badge bg-danger">Error</span>
+                    </div>
+                `;
+            }
+        }
+    });
+    
+    if (lines.length > 5) {
+        previewHtml += `<div class="text-center text-muted mt-2">+ ${lines.length - 5} more items</div>`;
+    }
+    
+    previewHtml += '</div>';
+    previewArea.innerHTML = previewHtml;
+}
+
+function parseItemLine(line) {
+    if (!line) return null;
+    
+    // Format 1: "Item Name, Price"
+    if (line.includes(',')) {
+        const parts = line.split(',').map(part => part.trim());
+        if (parts.length >= 2) {
+            const price = parseFloat(parts[1].replace('₹', '').replace('$', '').replace(',', '').trim());
+            return {
+                name: parts[0],
+                rate: isNaN(price) ? 0 : price
+            };
+        }
+    }
+    
+    // Format 2: "Item Name - Price"
+    if (line.includes(' - ')) {
+        const parts = line.split(' - ').map(part => part.trim());
+        if (parts.length >= 2) {
+            const price = parseFloat(parts[1].replace('₹', '').replace('$', '').replace(',', '').trim());
+            return {
+                name: parts[0],
+                rate: isNaN(price) ? 0 : price
+            };
+        }
+    }
+    
+    // Format 3: Just name
+    return {
+        name: line,
+        rate: 0
+    };
+}
+
+function loadExample() {
+    const exampleText = `Laptop, 50000
+Mouse - 1500
+Keyboard, 2000
+Monitor - 12000
+Webcam, 3500
+Printer - 8000
+Headphones, 2500
+Tablet, 30000`;
+    
+    document.getElementById('id_items_text').value = exampleText;
+    updatePreview(exampleText);
+    
+    // Switch to bulk tab
+    const bulkTab = document.getElementById('bulk-tab');
+    if (bulkTab) {
+        new bootstrap.Tab(bulkTab).show();
+    }
+}
+</script>
+
+<style>
+.nav-tabs .nav-link {
+    font-weight: 500;
+}
+
+.nav-tabs .nav-link.active {
+    border-bottom-color: white;
+}
+
+#id_items_text {
+    min-height: 200px;
+    font-family: 'Courier New', monospace;
+    font-size: 0.9rem;
+}
+
+.preview-item {
+    border-left: 3px solid #28a745;
+    padding-left: 10px;
+}
+
+.preview-item.invalid {
+    border-left-color: #dc3545;
+}
+</style>
+{% endblock %}

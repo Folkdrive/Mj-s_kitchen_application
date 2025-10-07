@@ -1,0 +1,134 @@
+<!-- templates/core/ai_item_recommendations.html -->
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}AI Item Recommendations - Billing App{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-0">AI Item Recommendations</h1>
+            <p class="text-muted mb-0">Smart product suggestions based on your sales data</p>
+        </div>
+        <a href="{% url 'item_list' %}" class="btn btn-outline-primary">
+            <i class="fas fa-arrow-left me-2"></i>Back to Items
+        </a>
+    </div>
+
+    <!-- AI Status -->
+    <div class="row mb-4">
+        <div class="col-12">
+            {% if ai_configured %}
+            <div class="alert alert-success">
+                <i class="fas fa-robot me-2"></i>
+                <strong>AI Assistant Active</strong> - Generating smart recommendations based on your sales patterns.
+            </div>
+            {% else %}
+            <div class="alert alert-warning">
+                <i class="fas fa-exclamation-triangle me-2"></i>
+                <strong>AI Service Not Configured</strong> - Please configure GEMINI_API_KEY in settings to enable AI recommendations.
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Recommendations -->
+    {% if recommendation_results %}
+    <div class="row">
+        {% for result in recommendation_results %}
+        <div class="col-lg-6 mb-4">
+            <div class="card shadow h-100">
+                <div class="card-header bg-primary text-white">
+                    <h6 class="mb-0">
+                        <i class="fas fa-cube me-2"></i>
+                        {{ result.base_item.name }}
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <strong>Current Item:</strong>
+                        <p class="mb-1">{{ result.base_item.name }}</p>
+                        <small class="text-muted">
+                            Rate: ₹{{ result.base_item.rate|floatformat:2 }} | 
+                            {{ result.base_item.description|default:"No description" }}
+                        </small>
+                    </div>
+                    
+                    <div class="border-top pt-3">
+                        <strong>AI Recommendations:</strong>
+                        <div class="list-group list-group-flush mt-2">
+                            {% for recommendation in result.recommendations %}
+                            <div class="list-group-item d-flex justify-content-between align-items-center px-0">
+                                <div>
+                                    <i class="fas fa-lightbulb text-warning me-2"></i>
+                                    {{ recommendation }}
+                                </div>
+                                <span class="badge bg-info">New</span>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow">
+                <div class="card-body text-center py-5">
+                    {% if ai_configured %}
+                    <i class="fas fa-robot fa-4x text-muted mb-3"></i>
+                    <h4 class="text-muted">No Recommendations Yet</h4>
+                    <p class="text-muted">AI recommendations will appear here once you have sufficient sales data.</p>
+                    {% else %}
+                    <i class="fas fa-cogs fa-4x text-muted mb-3"></i>
+                    <h4 class="text-muted">AI Service Required</h4>
+                    <p class="text-muted">Configure your GEMINI_API_KEY in settings to enable AI recommendations.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Info Section -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card shadow">
+                <div class="card-header">
+                    <h6 class="mb-0">How AI Recommendations Work</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="text-center">
+                                <i class="fas fa-chart-line fa-2x text-primary mb-2"></i>
+                                <h6>Sales Analysis</h6>
+                                <p class="text-muted small">Analyzes your sales patterns and customer preferences</p>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="text-center">
+                                <i class="fas fa-shopping-basket fa-2x text-success mb-2"></i>
+                                <h6>Bundle Suggestions</h6>
+                                <p class="text-muted small">Recommends items that customers frequently buy together</p>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="text-center">
+                                <i class="fas fa-bullseye fa-2x text-info mb-2"></i>
+                                <h6>Market Trends</h6>
+                                <p class="text-muted small">Considers current market trends and customer demands</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,263 @@
+<!-- templates/core/item_add_multiple.html -->
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Add Multiple Items - Billing App{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row">
+        <div class="col-lg-8">
+            <!-- Header -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h1 class="h3 mb-0">Add Multiple Items</h1>
+                    <p class="text-muted mb-0">Add multiple items at once before saving</p>
+                </div>
+                <div>
+                    <a href="{% url 'item_list' %}" class="btn btn-outline-primary">
+                        <i class="fas fa-arrow-left me-2"></i>Back to Items
+                    </a>
+                </div>
+            </div>
+
+            <!-- Add Item Form -->
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Add New Item to List</h6>
+                </div>
+                <div class="card-body">
+                    <form method="post" id="addItemForm">
+                        {% csrf_token %}
+                        
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label for="{{ form.name.id_for_label }}">Item Name *</label>
+                                    {{ form.name }}
+                                    {% if form.name.errors %}
+                                    <div class="text-danger small">{{ form.name.errors }}</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-group">
+                                    <label for="{{ form.rate.id_for_label }}">Rate (₹) *</label>
+                                    {{ form.rate }}
+                                    {% if form.rate.errors %}
+                                    <div class="text-danger small">{{ form.rate.errors }}</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="col-md-5">
+                                <div class="form-group">
+                                    <label for="{{ form.description.id_for_label }}">Description</label>
+                                    {{ form.description }}
+                                    {% if form.description.errors %}
+                                    <div class="text-danger small">{{ form.description.errors }}</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between mt-4">
+                            <button type="submit" name="add_to_list" class="btn btn-primary">
+                                <i class="fas fa-plus me-2"></i>Add to List
+                            </button>
+                            
+                            {% if pending_count > 0 %}
+                            <button type="submit" name="clear_all" class="btn btn-outline-danger" 
+                                    onclick="return confirm('Are you sure you want to clear all pending items?')">
+                                <i class="fas fa-trash me-2"></i>Clear All
+                            </button>
+                            {% endif %}
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Pending Items List -->
+            {% if pending_count > 0 %}
+            <div class="card shadow">
+                <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                    <h6 class="m-0 font-weight-bold text-primary">
+                        Pending Items ({{ pending_count }})
+                    </h6>
+                    <form method="post" class="d-inline">
+                        {% csrf_token %}
+                        <button type="submit" name="save_all_items" class="btn btn-success">
+                            <i class="fas fa-save me-2"></i>Save All Items
+                        </button>
+                    </form>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-hover">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>#</th>
+                                    <th>Item Name</th>
+                                    <th>Rate</th>
+                                    <th>Description</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in pending_items %}
+                                <tr>
+                                    <td>{{ forloop.counter }}</td>
+                                    <td>
+                                        <strong>{{ item.name }}</strong>
+                                    </td>
+                                    <td>
+                                        <span class="text-success fw-bold">₹{{ item.rate|floatformat:2 }}</span>
+                                    </td>
+                                    <td>
+                                        <small class="text-muted">
+                                            {{ item.description|default:"No description"|truncatewords:10 }}
+                                        </small>
+                                    </td>
+                                    <td>
+                                        <form method="post" class="d-inline">
+                                            {% csrf_token %}
+                                            <button type="submit" name="remove_item" value="{{ item.temp_id }}" 
+                                                    class="btn btn-sm btn-outline-danger"
+                                                    onclick="return confirm('Remove this item from the list?')">
+                                                <i class="fas fa-times"></i>
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                            <tfoot>
+                                <tr class="table-active">
+                                    <td colspan="5" class="text-end">
+                                        <strong>Total: {{ pending_count }} item{{ pending_count|pluralize }}</strong>
+                                    </td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                    
+                    <div class="alert alert-info mt-3">
+                        <i class="fas fa-info-circle me-2"></i>
+                        <strong>Note:</strong> These items are not saved yet. Click "Save All Items" to save them to the database.
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <!-- Empty State -->
+            <div class="card shadow">
+                <div class="card-body text-center py-5">
+                    <i class="fas fa-boxes fa-4x text-muted mb-3"></i>
+                    <h4 class="text-muted">No Items in List</h4>
+                    <p class="text-muted">Add items using the form above to see them here.</p>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+        
+        <div class="col-lg-4">
+            <!-- Quick Actions -->
+            <div class="card shadow">
+                <div class="card-header">
+                    <h6 class="mb-0">Quick Actions</h6>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a href="{% url 'item_list' %}" class="btn btn-outline-primary">
+                            <i class="fas fa-list me-2"></i>View All Items
+                        </a>
+                        <a href="{% url 'item_add_single' %}" class="btn btn-outline-success">
+                            <i class="fas fa-plus-circle me-2"></i>Add Single Item
+                        </a>
+                        <a href="{% url 'bulk_item_management' %}" class="btn btn-outline-info">
+                            <i class="fas fa-edit me-2"></i>Bulk Edit Items
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Instructions -->
+            <div class="card shadow mt-4">
+                <div class="card-header">
+                    <h6 class="mb-0">How to Use</h6>
+                </div>
+                <div class="card-body">
+                    <div class="list-group list-group-flush">
+                        <div class="list-group-item px-0">
+                            <i class="fas fa-plus text-success me-2"></i>
+                            <strong>Add Items:</strong> Fill the form and click "Add to List"
+                        </div>
+                        <div class="list-group-item px-0">
+                            <i class="fas fa-list text-primary me-2"></i>
+                            <strong>Review:</strong> See all items in the pending list
+                        </div>
+                        <div class="list-group-item px-0">
+                            <i class="fas fa-times text-danger me-2"></i>
+                            <strong>Remove:</strong> Click the X button to remove items
+                        </div>
+                        <div class="list-group-item px-0">
+                            <i class="fas fa-save text-success me-2"></i>
+                            <strong>Save All:</strong> Click "Save All Items" when ready
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Tips -->
+            <div class="card shadow mt-4">
+                <div class="card-header">
+                    <h6 class="mb-0">Tips</h6>
+                </div>
+                <div class="card-body">
+                    <ul class="mb-0 ps-3">
+                        <li>Items are checked for duplicates before saving</li>
+                        <li>You can add as many items as needed</li>
+                        <li>Use "Clear All" to start over</li>
+                        <li>Items are stored temporarily until you save</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    $(document).ready(function() {
+        // Auto-focus on the name field
+        $('#id_name').focus();
+        
+        // Form validation
+        $('#addItemForm').on('submit', function() {
+            const name = $('#id_name').val().trim();
+            const rate = $('#id_rate').val().trim();
+            
+            if (!name) {
+                alert('Please enter an item name');
+                $('#id_name').focus();
+                return false;
+            }
+            
+            if (!rate || isNaN(rate) || parseFloat(rate) < 0) {
+                alert('Please enter a valid rate');
+                $('#id_rate').focus();
+                return false;
+            }
+            
+            return true;
+        });
+        
+        // Rate field validation
+        $('#id_rate').on('blur', function() {
+            let value = $(this).val();
+            if (value && !isNaN(value)) {
+                $(this).val(parseFloat(value).toFixed(2));
+            }
+        });
+    });
+</script>
+{% endblock %}

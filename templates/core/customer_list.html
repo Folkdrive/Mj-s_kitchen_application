@@ -1,0 +1,228 @@
+<!-- templates/core/customer_list.html -->
+{% extends "base.html" %}
+{% load humanize %}
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1>
+            <i class="fas fa-users me-2"></i>
+            Customers
+        </h1>
+        <a href="{% url 'customer_add' %}" class="btn btn-primary">
+            <i class="fas fa-plus me-2"></i>Add New Customer
+        </a>
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <div class="card shadow">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0">
+                <i class="fas fa-list me-2"></i>
+                Customer List ({{ customers.count }})
+            </h5>
+        </div>
+        <div class="card-body">
+            {% if customers %}
+            <div class="table-responsive">
+                <table class="table table-striped table-hover">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Company</th>
+                            <th>Contact</th>
+                            <th>Email</th>
+                            <th class="text-center">Total Orders</th>
+                            <th class="text-end">Total Spent</th>
+                            <th class="text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for customer in customers %}
+                        <tr>
+                            <td>
+                                <strong>{{ customer.name }}</strong>
+                                {% if customer.gst %}
+                                <br><small class="text-muted">GST: {{ customer.gst }}</small>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if customer.company_name %}
+                                {{ customer.company_name }}
+                                {% else %}
+                                <span class="text-muted">-</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if customer.contact_number %}
+                                {{ customer.contact_number }}
+                                {% else %}
+                                <span class="text-muted">-</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if customer.email %}
+                                <a href="mailto:{{ customer.email }}">{{ customer.email }}</a>
+                                {% else %}
+                                <span class="text-muted">-</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-center">
+                                <span class="badge bg-primary">{{ customer.total_orders }}</span>
+                            </td>
+                            <td class="text-end fw-bold text-success">
+                                ₹{{ customer.total_spent|floatformat:2|intcomma }}
+                            </td>
+                            <td class="text-center">
+                                <div class="btn-group btn-group-sm" role="group">
+                                    <a href="{% url 'customer_edit' customer.pk %}" 
+                                       class="btn btn-outline-warning" 
+                                       title="Edit Customer">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                    <a href="{% url 'customer_delete' customer.pk %}" 
+                                       class="btn btn-outline-danger" 
+                                       title="Delete Customer">
+                                        <i class="fas fa-trash"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            {% if is_paginated %}
+            <nav aria-label="Customer pagination" class="mt-4">
+                <ul class="pagination justify-content-center">
+                    {% if page_obj.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.previous_page_number }}">Previous</a>
+                    </li>
+                    {% endif %}
+                    
+                    <li class="page-item disabled">
+                        <span class="page-link">
+                            Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+                        </span>
+                    </li>
+                    
+                    {% if page_obj.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.next_page_number }}">Next</a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+
+            {% else %}
+            <div class="text-center py-5">
+                <div class="text-muted">
+                    <i class="fas fa-users fa-3x mb-3"></i>
+                    <h5>No Customers Found</h5>
+                    <p>You haven't added any customers yet.</p>
+                    <a href="{% url 'customer_add' %}" class="btn btn-primary">
+                        <i class="fas fa-plus me-2"></i>Add Your First Customer
+                    </a>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Quick Stats -->
+    {% if customers %}
+    <div class="row mt-4">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h6 class="mb-0"><i class="fas fa-chart-bar me-2"></i>Customer Statistics</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-md-3 mb-3">
+                            <div class="border rounded p-3">
+                                <div class="text-primary fw-bold fs-4">{{ customers.count }}</div>
+                                <small class="text-muted">Total Customers</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <div class="border rounded p-3">
+                                <div class="text-success fw-bold fs-4">
+                                    {% with total=0 %}
+                                        {% for customer in customers %}
+                                            {% widthratio customer.total_orders 1 1 as orders %}
+                                            {{ orders|add:total }}
+                                        {% endfor %}
+                                    {% endwith %}
+                                </div>
+                                <small class="text-muted">Total Orders</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <div class="border rounded p-3">
+                                <div class="text-warning fw-bold fs-4">
+                                    ₹{% with total=0 %}
+                                        {% for customer in customers %}
+                                            {{ customer.total_spent|add:total }}
+                                        {% endfor %}
+                                    {% endwith %}
+                                </div>
+                                <small class="text-muted">Total Revenue</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <div class="border rounded p-3">
+                                <div class="text-info fw-bold fs-4">
+                                    {% if customers.count > 0 %}
+                                        {% with total=0 %}
+                                            {% for customer in customers %}
+                                                {{ customer.total_orders|add:total }}
+                                            {% endfor %}
+                                        {% endwith %}
+                                    {% else %}
+                                        0
+                                    {% endif %}
+                                </div>
+                                <small class="text-muted">Avg. Orders/Customer</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<style>
+.table th {
+    background: linear-gradient(135deg, #2c3e50, #34495e);
+    color: white;
+    border: none;
+}
+
+.btn-group .btn {
+    margin: 0 2px;
+}
+
+.card {
+    border: none;
+    border-radius: 10px;
+}
+
+.table-hover tbody tr:hover {
+    background-color: rgba(0, 123, 255, 0.05);
+}
+</style>
+{% endblock %}

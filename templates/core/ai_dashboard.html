@@ -1,0 +1,253 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}AI Business Intelligence{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0">
+            <i class="fas fa-robot text-primary"></i> AI Business Intelligence
+        </h1>
+        <div>
+            <a href="{% url 'ai_chat' %}" class="btn btn-primary">
+                <i class="fas fa-comments"></i> AI Chat Assistant
+            </a>
+            <a href="{% url 'ai_recommendations' %}" class="btn btn-outline-primary">
+                <i class="fas fa-lightbulb"></i> Item Recommendations
+            </a>
+        </div>
+    </div>
+
+    <!-- AI Status Card -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card border-left-{% if ai_available %}success{% else %}warning{% endif %} shadow">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-uppercase mb-1">
+                                AI Assistant Status
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                {% if ai_available %}
+                                <i class="fas fa-check-circle text-success"></i> AI Features Active
+                                {% else %}
+                                <i class="fas fa-exclamation-triangle text-warning"></i> AI Features Limited
+                                {% endif %}
+                            </div>
+                            <div class="mt-2 mb-0 text-muted text-sm">
+                                {% if ai_available %}
+                                <span class="text-success mr-2">• Gemini AI Connected</span>
+                                {% else %}
+                                <span class="text-warning mr-2">• Using Rule-Based Analysis</span>
+                                {% endif %}
+                                <span>• Smart Insights Available</span>
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-robot fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Business Overview Cards -->
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-left-primary shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                                Total Customers
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ total_customers|intcomma }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-users fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-left-success shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                                Total Invoices
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ total_invoices|intcomma }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-file-invoice fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-left-info shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                                Total Revenue
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">₹{{ total_revenue|default:0|floatformat:2|intcomma }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-rupee-sign fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-left-warning shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                                Weekly Suggestions
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ weekly_suggestions.suggestions|length }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-lightbulb fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- AI Insights and Suggestions -->
+    <div class="row">
+        <!-- AI Insights -->
+        <div class="col-lg-8">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">
+                        <i class="fas fa-chart-line"></i> AI Business Insights
+                    </h6>
+                </div>
+                <div class="card-body">
+                    {% if ai_insights %}
+                    <div class="mb-4">
+                        {{ ai_insights|safe }}
+                    </div>
+                    {% else %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-robot fa-3x text-muted mb-3"></i>
+                        <p class="text-muted">AI insights will be generated based on your business data</p>
+                        <a href="{% url 'ai_chat' %}" class="btn btn-primary">
+                            <i class="fas fa-comments"></i> Start AI Conversation
+                        </a>
+                    </div>
+                    {% endif %}
+                    
+                    <div class="mt-4">
+                        <h6 class="font-weight-bold">Quick Actions</h6>
+                        <div class="row">
+                            <div class="col-md-4 mb-2">
+                                <a href="{% url 'ai_predictions' %}" class="btn btn-outline-primary btn-sm btn-block">
+                                    <i class="fas fa-chart-bar"></i> Payment Predictions
+                                </a>
+                            </div>
+                            <div class="col-md-4 mb-2">
+                                <a href="{% url 'ai_report' 'sales' %}" class="btn btn-outline-success btn-sm btn-block">
+                                    <i class="fas fa-file-alt"></i> Sales Report
+                                </a>
+                            </div>
+                            <div class="col-md-4 mb-2">
+                                <a href="{% url 'customer_analytics' %}" class="btn btn-outline-info btn-sm btn-block">
+                                    <i class="fas fa-users"></i> Customer Analytics
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Weekly Suggestions -->
+        <div class="col-lg-4">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">
+                        <i class="fas fa-lightbulb"></i> This Week's Suggestions
+                    </h6>
+                </div>
+                <div class="card-body">
+                    {% if weekly_suggestions.suggestions %}
+                    <div class="mb-3">
+                        <small class="text-muted">{{ weekly_suggestions.reason }}</small>
+                    </div>
+                    <ul class="list-group list-group-flush">
+                        {% for suggestion in weekly_suggestions.suggestions %}
+                        <li class="list-group-item px-0 py-2">
+                            <i class="fas fa-check-circle text-success mr-2"></i>
+                            {{ suggestion }}
+                        </li>
+                        {% endfor %}
+                    </ul>
+                    {% else %}
+                    <div class="text-center py-3">
+                        <i class="fas fa-lightbulb fa-2x text-muted mb-2"></i>
+                        <p class="text-muted small">No specific suggestions available. Check back later for AI-powered recommendations.</p>
+                    </div>
+                    {% endif %}
+                    
+                    <div class="mt-3">
+                        <a href="{% url 'ai_recommendations' %}" class="btn btn-outline-primary btn-sm btn-block">
+                            <i class="fas fa-sync-alt"></i> Refresh Suggestions
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- AI Features -->
+            <div class="card shadow">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">
+                        <i class="fas fa-magic"></i> AI Features
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="list-group list-group-flush">
+                        <a href="{% url 'ai_chat' %}" class="list-group-item list-group-item-action">
+                            <i class="fas fa-comments text-primary mr-2"></i>
+                            AI Chat Assistant
+                            <small class="text-muted d-block">Get instant answers about your business</small>
+                        </a>
+                        <a href="{% url 'ai_recommendations' %}" class="list-group-item list-group-item-action">
+                            <i class="fas fa-lightbulb text-warning mr-2"></i>
+                            Item Recommendations
+                            <small class="text-muted d-block">Smart product suggestions</small>
+                        </a>
+                        <a href="{% url 'ai_predictions' %}" class="list-group-item list-group-item-action">
+                            <i class="fas fa-chart-bar text-info mr-2"></i>
+                            Payment Predictions
+                            <small class="text-muted d-block">Forecast payment delays</small>
+                        </a>
+                        <a href="{% url 'ai_report' 'overview' %}" class="list-group-item list-group-item-action">
+                            <i class="fas fa-file-alt text-success mr-2"></i>
+                            Business Reports
+                            <small class="text-muted d-block">AI-generated insights</small>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

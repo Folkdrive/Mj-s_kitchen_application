@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block title %}AI Chat Assistant{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1>
+            <i class="fas fa-comments me-2"></i>
+            AI Chat Assistant
+        </h1>
+        <a href="{% url 'ai_dashboard' %}" class="btn btn-secondary">
+            <i class="fas fa-arrow-left me-2"></i>Back to AI Dashboard
+        </a>
+    </div>
+
+    <div class="card shadow" style="height: 70vh;">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0">Ask your business questions!</h5>
+        </div>
+        <div class="card-body d-flex flex-column" style="overflow-y: auto;">
+            <div id="chat-history" class="flex-grow-1 mb-3">
+                <div class="d-flex justify-content-start mb-3">
+                    <div class="ai-bubble p-3 rounded shadow-sm" style="max-width: 80%; background-color: #e3f2fd; border-left: 3px solid #007bff;">
+                        <p class="mb-0">Hello! I'm your AI Billing Assistant. I can help with reports, payment predictions, customer insights, and more. What would you like to know about your business?</p>
+                    </div>
+                </div>
+            </div>
+
+            <div id="suggestions-area" class="mt-auto mb-3">
+                <small class="text-muted d-block mb-1">Quick Questions:</small>
+                </div>
+        </div>
+
+        <div class="card-footer bg-light">
+            <form id="chat-form" class="input-group">
+                <input type="text" id="user-message" class="form-control form-control-lg" placeholder="e.g., How much revenue did I make last week?" autocomplete="off" required>
+                <button type="submit" class="btn btn-primary btn-lg">
+                    <i class="fas fa-paper-plane me-1"></i> Send
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const chatHistory = document.getElementById('chat-history');
+        const chatForm = document.getElementById('chat-form');
+        const userMessageInput = document.getElementById('user-message');
+        const suggestionsArea = document.getElementById('suggestions-area');
+        
+        // Function to create and display a message bubble
+        function appendMessage(sender, message) {
+            const isUser = sender === 'user';
+            const bubbleClass = isUser ? 'justify-content-end' : 'justify-content-start';
+            const bgColor = isUser ? '#d4edda' : '#e3f2fd'; // Green for user, blue for AI
+            const bubbleStyle = isUser ? 'border-right: 3px solid #28a745;' : 'border-left: 3px solid #007bff;';
+            
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `d-flex ${bubbleClass} mb-3`;
+            messageDiv.innerHTML = `
+                <div class="p-3 rounded shadow-sm" style="max-width: 80%; background-color: ${bgColor}; ${bubbleStyle}">
+                    <p class="mb-0">${message}</p>
+                </div>
+            `;
+            chatHistory.appendChild(messageDiv);
+            chatHistory.scrollTop = chatHistory.scrollHeight; // Scroll to bottom
+        }
+
+        // Function to render suggestions as buttons
+        function renderSuggestions(suggestions) {
+            suggestionsArea.innerHTML = '<small class="text-muted d-block mb-1">Quick Questions:</small>';
+            suggestions.forEach(suggestion => {
+                const button = document.createElement('button');
+                button.className = 'btn btn-outline-info btn-sm me-2 mb-2 suggestion-btn';
+                button.textContent = suggestion;
+                button.type = 'button';
+                button.onclick = () => {
+                    userMessageInput.value = suggestion;
+                    chatForm.dispatchEvent(new Event('submit'));
+                };
+                suggestionsArea.appendChild(button);
+            });
+        }
+        
+        // Initial call to render default/first set of suggestions (can be handled in the view if preferred)
+        renderSuggestions([
+            "What is my biggest risk right now?",
+            "Who are my top 5 customers?",
+            "How can I increase revenue next month?"
+        ]);
+
+        // Handle form submission
+        chatForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const message = userMessageInput.value.trim();
+            if (!message) return;
+
+            appendMessage('user', message);
+            userMessageInput.value = ''; // Clear input
+
+            // Add loading indicator
+            appendMessage('ai', '<span class="text-muted small">AI is thinking...</span>');
+            
+            // Get CSRF token
+            const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
+            // Send message to Django API endpoint
+            fetch('{% url "ai_chat_api" %}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrfToken
+                },
+                body: JSON.stringify({ message: message })
+            })
+            .then(response => response.json())
+            .then(data => {
+                // Remove loading indicator
+                chatHistory.lastElementChild.remove(); 
+                
+                // Display AI response
+                const aiResponse = data.response || "Sorry, I encountered an error or received no response.";
+                
+                // Convert Markdown to HTML for display (simple solution)
+                const formattedResponse = aiResponse.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                                                    .replace(/\n/g, '<br>');
+                                                    
+                appendMessage('ai', formattedResponse);
+                
+                // Update suggestions
+                if (data.suggestions) {
+                    renderSuggestions(data.suggestions);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                chatHistory.lastElementChild.remove(); 
+                appendMessage('ai', 'Error: Could not connect to the AI service.');
+            });
+        });
+    });
+</script>
+{% endblock %}

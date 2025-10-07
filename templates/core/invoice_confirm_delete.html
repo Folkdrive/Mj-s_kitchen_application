@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container mt-4">
+  <div class="card">
+    <div class="card-body">
+      <h2 class="card-title text-danger">Delete Invoice</h2>
+      <p>Are you sure you want to delete invoice <strong>{{ object.invoice_number }}</strong>?</p>
+      
+      <div class="alert alert-warning">
+        <strong>Warning:</strong> This action cannot be undone. All items in this invoice will also be deleted.
+      </div>
+
+      <div class="invoice-preview mb-4">
+        <h5>Invoice Details:</h5>
+        <ul>
+          <li><strong>Invoice #:</strong> {{ object.invoice_number }}</li>
+          <li><strong>Date:</strong> {{ object.invoice_date }}</li>
+          <li><strong>Customer:</strong> {% if object.customer %}{{ object.customer.name }}{% else %}Walk-in{% endif %}</li>
+          <li><strong>Total:</strong> ₹{{ object.total|floatformat:2 }}</li>
+          <li><strong>Items:</strong> {{ object.items.count }}</li>
+        </ul>
+      </div>
+
+      <form method="post">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger">
+          <i class="fas fa-trash"></i> Yes, Delete Invoice
+        </button>
+        <a href="{% url 'invoice_list' %}" class="btn btn-secondary">Cancel</a>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

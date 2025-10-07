@@ -1,0 +1,122 @@
+from django.shortcuts import render, redirect
+from django.forms import modelformset_factory
+from .models import Invoice, InvoiceItem
+from .forms import InvoiceForm, InvoiceItemForm
+from django.shortcuts import get_object_or_404, render
+from .models import Invoice
+import os, base64
+from django.template.loader import render_to_string
+from django.http import HttpResponse
+from django.shortcuts import get_object_or_404, render
+from weasyprint import HTML
+from django.conf import settings
+from .models import Invoice
+
+def _get_logo_data_uri():
+    """
+    Read static/img/logo.png and return a data URI (base64) for embedding in HTML.
+    If not found, return empty string.
+    """
+    logo_path = os.path.join(settings.BASE_DIR, "static", "img", "logo.png")
+    try:
+        with open(logo_path, "rb") as f:
+            encoded = base64.b64encode(f.read()).decode("utf-8")
+            # detect mime by extension (png/jpg)
+            ext = os.path.splitext(logo_path)[1].lower()
+            mime = "image/png" if ext == ".png" else "image/jpeg"
+            return f"data:{mime};base64,{encoded}"
+    except FileNotFoundError:
+        return ""
+
+def invoice_html_view(request, pk):
+    invoice = get_object_or_404(Invoice, pk=pk)
+    logo_data = _get_logo_data_uri()
+    return render(request, "core/invoice_pdf.html", {"invoice": invoice, "logo_data": logo_data})
+
+def invoice_pdf_view(request, pk):
+    """
+    Renders invoice to PDF and returns application/pdf response.
+    Requires weasyprint installed. Uses embedded base64 logo for reliability.
+    """
+    invoice = get_object_or_404(Invoice, pk=pk)
+    logo_data = _get_logo_data_uri()
+    html_string = render_to_string("core/invoice_pdf.html", {"invoice": invoice, "logo_data": logo_data})
+    # generate PDF bytes
+    pdf = HTML(string=html_string).write_pdf()
+    response = HttpResponse(pdf, content_type="application/pdf")
+    response["Content-Disposition"] = f'attachment; filename="invoice_{invoice.invoice_number}.pdf"'
+    return response
+
+def invoice_view(request, pk):
+    """
+    Show invoice HTML for invoice with primary key `pk`.
+    """
+    invoice = get_object_or_404(Invoice, pk=pk)
+    return render(request, "core/invoice_pdf.html", {"invoice": invoice})
+
+def home(request):
+    return redirect("create_invoice")  # Redirect home to create form for now
+
+def create_invoice(request):
+    InvoiceItemFormSet = modelformset_factory(InvoiceItem, form=InvoiceItemForm, extra=2)
+
+    if request.method == "POST":
+        invoice_form = InvoiceForm(request.POST)
+        formset = InvoiceItemFormSet(request.POST, queryset=InvoiceItem.objects.none())
+
+        if invoice_form.is_valid() and formset.is_valid():
+            invoice = invoice_form.save()
+            for form in formset:
+                if form.cleaned_data.get("item"):
+                    invoice_item = form.save(commit=False)
+                    invoice_item.invoice = invoice
+                    invoice_item.save()
+            return redirect("invoice_view", pk=invoice.pk)
+    else:
+        invoice_form = InvoiceForm()
+        formset = InvoiceItemFormSet(queryset=InvoiceItem.objects.none())
+
+    return render(request, "core/create_invoice.html", {
+        "invoice_form": invoice_form,
+        "formset": formset
+    })
+import os, base64
+import pdfkit
+from django.template.loader import render_to_string
+from django.http import HttpResponse
+from django.shortcuts import get_object_or_404, render
+from django.conf import settings
+from .models import Invoice
+
+# <-- set this to the exact path you verified earlier
+WKHTMLTOPDF_CMD = r"C:\Program Files\wkhtmltopdf\bin\wkhtmltopdf.exe"
+pdfkit_config = pdfkit.configuration(wkhtmltopdf=WKHTMLTOPDF_CMD)
+
+def _get_logo_data_uri():
+    """Return base64 data URI for static/img/logo.png or empty string."""
+    logo_path = os.path.join(settings.BASE_DIR, "static", "img", "logo.png")
+    try:
+        with open(logo_path, "rb") as f:
+            encoded = base64.b64encode(f.read()).decode("utf-8")
+            ext = os.path.splitext(logo_path)[1].lower()
+            mime = "image/png" if ext == ".png" else "image/jpeg"
+            return f"data:{mime};base64,{encoded}"
+    except Exception:
+        return ""
+
+def invoice_html_view(request, pk):
+    """Optional: show invoice as HTML in browser (handy for preview)."""
+    invoice = get_object_or_404(Invoice, pk=pk)
+    logo_data = _get_logo_data_uri()
+    return render(request, "core/invoice_pdf.html", {"invoice": invoice, "logo_data": logo_data})
+
+def invoice_pdf_view(request, pk):
+    """Render invoice to PDF using wkhtmltopdf + pdfkit and return it."""
+    invoice = get_object_or_404(Invoice, pk=pk)
+    logo_data = _get_logo_data_uri()
+    html = render_to_string("core/invoice_pdf.html", {"invoice": invoice, "logo_data": logo_data})
+    # generate PDF bytes (False means return bytes)
+    pdf_bytes = pdfkit.from_string(html, False, configuration=pdfkit_config)
+    response = HttpResponse(pdf_bytes, content_type="application/pdf")
+    response["Content-Disposition"] = f'attachment; filename="invoice_{invoice.invoice_number}.pdf"'
+    return response

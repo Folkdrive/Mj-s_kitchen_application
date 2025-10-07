@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1>Sales Reports</h1>
+    </div>
+
+    <!-- Daily Sales -->
+    <div class="card mb-4">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0">Daily Sales (Last 7 Days)</h5>
+        </div>
+        <div class="card-body">
+            {% if daily_sales %}
+            <div class="table-responsive">
+                <table class="table table-striped">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Orders</th>
+                            <th>Total Sales</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for sale in daily_sales %}
+                        <tr>
+                            <td>{{ sale.invoice_date }}</td>
+                            <td>{{ sale.order_count }}</td>
+                            <td class="text-success">₹{{ sale.total_sales|floatformat:2 }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="text-muted">No sales data available for the last 7 days.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Best Customers -->
+    <div class="card mb-4">
+        <div class="card-header bg-success text-white">
+            <h5 class="mb-0">Top 10 Customers</h5>
+        </div>
+        <div class="card-body">
+            {% if best_customers %}
+            <div class="table-responsive">
+                <table class="table table-striped">
+                    <thead>
+                        <tr>
+                            <th>Customer</th>
+                            <th>Total Orders</th>
+                            <th>Total Spent</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for customer in best_customers %}
+                        <tr>
+                            <td><strong>{{ customer.name }}</strong></td>
+                            <td>{{ customer.invoice_count }}</td>
+                            <td class="text-success">₹{{ customer.spent_total|floatformat:2 }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="text-muted">No customer data available.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Most Sold Items -->
+    <div class="card">
+        <div class="card-header bg-info text-white">
+            <h5 class="mb-0">Top 10 Selling Items</h5>
+        </div>
+        <div class="card-body">
+            {% if most_sold_items %}
+            <div class="table-responsive">
+                <table class="table table-striped">
+                    <thead>
+                        <tr>
+                            <th>Item Name</th>
+                            <th>Rate</th>
+                            <th>Quantity Sold</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in most_sold_items %}
+                        <tr>
+                            <td><strong>{{ item.name }}</strong></td>
+                            <td>₹{{ item.rate|floatformat:2 }}</td>
+                            <td>{{ item.quantity_sold }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="text-muted">No item sales data available.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

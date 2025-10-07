@@ -1,0 +1,253 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>
+            <i class="fas fa-chart-pie me-2"></i>
+            Payment Reports
+        </h2>
+        <div class="dropdown">
+            <button class="btn btn-outline-primary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                <i class="fas fa-calendar me-2"></i>{{ title }}
+            </button>
+            <ul class="dropdown-menu">
+                <li><a class="dropdown-item" href="?date_filter=all">All Time</a></li>
+                <li><a class="dropdown-item" href="?date_filter=week">Last 7 Days</a></li>
+                <li><a class="dropdown-item" href="?date_filter=month">Last 30 Days</a></li>
+                <li><a class="dropdown-item" href="?date_filter=year">Last 12 Months</a></li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row g-4 mb-4">
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-start-0 border-end-0 border-top-0 border-bottom-3 border-success shadow">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <div class="text-muted">Total Collected</div>
+                            <div class="h4 fw-bold text-success">₹{{ total_collected|floatformat:2 }}</div>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-money-bill-wave fa-2x text-success"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-start-0 border-end-0 border-top-0 border-bottom-3 border-warning shadow">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <div class="text-muted">Pending Collection</div>
+                            <div class="h4 fw-bold text-warning">₹{{ total_pending|floatformat:2 }}</div>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-clock fa-2x text-warning"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-start-0 border-end-0 border-top-0 border-bottom-3 border-info shadow">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <div class="text-muted">Total Payments</div>
+                            <div class="h4 fw-bold text-info">{{ total_payments }}</div>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-receipt fa-2x text-info"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-start-0 border-end-0 border-top-0 border-bottom-3 border-primary shadow">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <div class="text-muted">Collection Rate</div>
+                            <div class="h4 fw-bold text-primary">
+                                {% widthratio total_collected total_collected|add:total_pending 100 %}%
+                            </div>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-percentage fa-2x text-primary"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Payment Methods -->
+        <div class="col-lg-6">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Payment Methods</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>Payment Method</th>
+                                    <th>Transactions</th>
+                                    <th class="text-end">Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for method in payment_methods %}
+                                <tr>
+                                    <td>
+                                        <i class="fas fa-{% if method.payment_method == 'cash' %}money-bill{% elif method.payment_method == 'bank_transfer' %}university{% elif method.payment_method == 'upi' %}mobile-alt{% else %}credit-card{% endif %} me-2"></i>
+                                        {{ method.payment_method|title }}
+                                    </td>
+                                    <td>{{ method.count }}</td>
+                                    <td class="text-end fw-bold text-success">₹{{ method.total|floatformat:2 }}</td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="3" class="text-center text-muted py-4">
+                                        No payment data available
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Payments -->
+        <div class="col-lg-6">
+            <div class="card shadow">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">Recent Payments</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>Invoice</th>
+                                    <th>Date</th>
+                                    <th class="text-end">Amount</th>
+                                    <th>Method</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for payment in recent_payments %}
+                                <tr>
+                                    <td>
+                                        <a href="{% url 'invoice_view' payment.pk %}" class="text-decoration-none">
+                                            {{ payment.invoice_number }}
+                                        </a>
+                                    </td>
+                                    <td>{{ payment.payment_date }}</td>
+                                    <td class="text-end fw-bold text-success">₹{{ payment.amount_paid|floatformat:2 }}</td>
+                                    <td>
+                                        <span class="badge bg-info">{{ payment.get_payment_method_display }}</span>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="4" class="text-center text-muted py-4">
+                                        No recent payments
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pending Invoices -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card shadow">
+                <div class="card-header bg-warning text-white">
+                    <h5 class="mb-0">Pending Payments</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>Invoice</th>
+                                    <th>Customer</th>
+                                    <th>Date</th>
+                                    <th class="text-end">Total</th>
+                                    <th class="text-end">Paid</th>
+                                    <th class="text-end">Due</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for invoice in pending_invoices %}
+                                <tr>
+                                    <td>
+                                        <a href="{% url 'invoice_view' invoice.pk %}" class="text-decoration-none fw-bold">
+                                            {{ invoice.invoice_number }}
+                                        </a>
+                                    </td>
+                                    <td>{{ invoice.customer.name|default:"Walk-in" }}</td>
+                                    <td>{{ invoice.invoice_date }}</td>
+                                    <td class="text-end">₹{{ invoice.total|floatformat:2 }}</td>
+                                    <td class="text-end text-success">₹{{ invoice.amount_paid|floatformat:2 }}</td>
+                                    <td class="text-end fw-bold text-danger">₹{{ invoice.balance_due|floatformat:2 }}</td>
+                                    <td>
+                                        <a href="{% url 'record_payment' invoice.pk %}" class="btn btn-sm btn-success">
+                                            <i class="fas fa-plus me-1"></i>Pay
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="7" class="text-center text-muted py-4">
+                                        No pending payments - Great job!
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.card {
+    border: none;
+    border-radius: 10px;
+}
+
+.border-bottom-3 {
+    border-bottom-width: 3px !important;
+}
+
+.table th {
+    border-top: none;
+    font-weight: 600;
+}
+
+.badge {
+    font-size: 0.75em;
+}
+</style>
+{% endblock %}
